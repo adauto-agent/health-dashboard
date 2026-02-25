@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # Backend Service (ASP.NET Core)
+  backend:
+    build:
+      context: ./health-backend
+      dockerfile: Dockerfile
+    container_name: health-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:5000
+    networks:
+      - health-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Frontend Service (React + Nginx)
+  frontend:
+    build:
+      context: ./health-dashboard
+      dockerfile: Dockerfile
+    container_name: health-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - health-network
+    restart: unless-stopped
+    environment:
+      - VITE_API_URL=http://backend:5000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health-ui"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+networks:
+  health-network:
+    driver: bridge
+
+volumes:
+  # Optional: Volume for backend data/logs
+  backend-data:
+    driver: local
