@@ -24,8 +24,20 @@ RUN dotnet publish "./HealthBackend.csproj" -c Release -o /app/publish /p:UseApp
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 
+# Install curl for health check
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# Create non-root user
+RUN useradd -m -u 1000 -s /sbin/nologin appuser && \
+    chown -R appuser:appuser /app
+
 # Copy published files
 COPY --from=publish /app/publish .
+
+# Switch to non-root user
+USER appuser
 
 # Expose port
 EXPOSE 5000
